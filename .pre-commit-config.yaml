@@ -1,0 +1,21 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+        args: ["--maxkb=2048"]
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check (version from requirements-dev.txt)
+        entry: .venv/bin/ruff check --fix
+        language: system
+        types_or: [python, pyi, jupyter]
+      - id: ruff-format
+        name: ruff format (version from requirements-dev.txt)
+        entry: .venv/bin/ruff format
+        language: system
+        types_or: [python, pyi, jupyter]
