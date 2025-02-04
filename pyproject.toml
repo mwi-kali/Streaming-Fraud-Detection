@@ -1,32 +1,36 @@
 [project]
 name = "streaming-fraud-detection"
-version = "1.0.0"
+version = "1.1.0"
 description = "Fraud scoring for simulated mobile money transfers and cash outs, with point in time features, a time ordered evaluation and a fixed daily review budget."
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.13"
 authors = [{ name = "Sharleen Mwikali Muoki" }]
 dependencies = [
     "ipykernel>=6.29",
-    "matplotlib>=3.8",
+    "matplotlib>=3.10",
     "nbclient>=0.10",
     "nbformat>=5.10",
-    "numpy>=1.26",
+    "numpy>=2.2",
     "pandas>=2.2",
-    "scikit-learn>=1.4",
+    "polars>=1.21",
+    "scikit-learn>=1.6",
     "seaborn>=0.13",
-    "threadpoolctl>=3.4",
+    "threadpoolctl>=3.5",
 ]
 
-[project.optional-dependencies]
+[dependency-groups]
 dev = [
-    "pre-commit>=3.7",
-    "ruff>=0.4",
+    "pre-commit>=4.1",
+    "ruff>=0.9",
 ]
+
+[tool.uv]
+package = false
+exclude-newer = "2025-01-31T00:00:00Z"
 
 [tool.ruff]
 line-length = 100
-target-version = "py312"
-extend-include = ["*.ipynb"]
+target-version = "py313"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "S"]
