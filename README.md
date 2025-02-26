@@ -2,11 +2,11 @@
 
 Each day a fraud team can review only a fixed number of transfers and cash outs. These notebooks work out which transactions should fill those reviews, scoring each one in time order from what had happened before it arrived, and measure what the reviews catch, what the reviewing costs and which honest customers it disturbs. The data is PaySim, a mobile money simulator, so every figure below describes simulated transactions.
 
-![Python](https://img.shields.io/badge/python-3.12-blue)
+![Python](https://img.shields.io/badge/python-3.13-blue)
 
 ## The question
 
-A team with 20 reviews a day in the sample, about 250 at full volume, has to choose which money out transactions to check. The work asks what a scorer can know at the moment a transaction arrives, which approach fills the daily queue with the most fraud and how sure that answer is, how many reviews it takes to catch half the fraud, where an alert line should sit and what a review is worth in shillings, and whether the answer holds later in the month, against fraudsters who change behaviour and with a feature state that runs late.
+A team with 20 reviews a day in the sample, about 250 at full volume, has to choose which money out transactions to check. The work asks what a scorer can know at the moment a transaction arrives, which approach fills the daily queue with the most fraud and how sure that answer is, how many reviews it takes to catch half the fraud, where an alert line should sit and what a review is worth in shillings, and whether the answer holds later in the month, against fraudsters who change behaviour and with a feature state that runs late. A later round asks whether the scikit-learn and Polars releases up to January 2025 change any of those answers.
 
 ## The data
 
@@ -51,9 +51,13 @@ The model trained on days 0 to 6 keeps a mean daily ROC AUC of 0.905 on days 17 
 
 A transfer of 1,800,000 to a new wallet scores 0.814 at 02:00 and would be 4th in the day's queue. The same transfer at 11:00 scores 0.026 and ranks 249th, so the hour carries much of the model's judgement.
 
+### What the 2025 tools change
+
+Rerun on Python 3.13.1 with scikit-learn 1.6.1, NumPy 2.2.2 and pandas 2.2.3, every earlier notebook prints the same numbers as before. Recalibrating the frozen model through `FrozenEstimator` repeats the isotonic result of 203.8 expected frauds, and a sigmoid map brings the sum to 189.8 with the ranking unchanged, still 1.43 times the frauds that arrived (1.25 to 1.65). `TunedThresholdClassifierCV`, asked for the highest recall within 20 alerts a day, lands on the hand set line of 0.1065. A line reset each morning from the previous day's scores catches 47 frauds against 46 for the tuned fixed line, a difference of 1 (minus 6 to 10), and both trail the 53 of the end of day ranking. The transaction type as a native category changes no score, while the hour as 24 categories loses 7 frauds (minus 13 to minus 1). Polars computes the same features to within 6.5e-11 and the same queue, in 0.408 seconds against 0.474 for the NumPy code in the median of 5 runs.
+
 ## The notebooks
 
-Read the notebooks in this order. The point in time features notebook writes `data/processed/paysim_features.csv.gz`, which three later notebooks read, so `make notebooks` runs it first. The other notebooks rebuild everything else from the committed sample.
+Read the notebooks in this order. The point in time features notebook writes `data/processed/paysim_features.csv.gz`, which five later notebooks read, so `make notebooks` runs it first. The other notebooks rebuild everything else from the committed sample.
 
 | Notebook | Question it answers | Run time |
 |---|---|---|
@@ -64,18 +68,19 @@ Read the notebooks in this order. The point in time features notebook writes `da
 | [Threshold Economics and Calibration](notebooks/Streaming_Fraud_Detection_Threshold_Economics_and_Calibration.ipynb) | Can the score be read as a probability, where should the alert line sit, what is a review worth and whom does each policy disturb? | under half a minute |
 | [Drift, Decay and Delay](notebooks/Streaming_Fraud_Detection_Drift_Decay_and_Delay.ipynb) | Does the model decay later in the month, what does a drift alarm mean, what if fraudsters change the amounts moved, and what does a late feature state cost? | under a minute |
 | [Scoring the Example Transactions](notebooks/Streaming_Fraud_Detection_Scoring_the_Example_Transactions.ipynb) | What does the model say about five example transactions, and how do the hour, the amount and the receiver's history move one score? | under half a minute |
+| [What the 2025 Tools Change](notebooks/Streaming_Fraud_Detection_What_the_2025_Tools_Change.ipynb) | Do a recalibrated frozen model, a tuned alert line, native categorical inputs and Polars features change the queue of 20 reviews a day? | under two minutes |
 
-The whole set takes about five minutes on one thread.
+The whole set takes about six minutes, on one thread apart from the Polars timing.
 
 ## Quickstart
 
 ```bash
-make setup       # uv venv with Python 3.12.3, then uv pip sync requirements-dev.txt
+make setup       # uv sync --locked with Python 3.13.1
 make notebooks   # rerun all notebooks in place, the features notebook first
 make check       # ruff, then execute every notebook without saving
 ```
 
-`requirements.txt` and `requirements-dev.txt` pin every package as resolved on April 27, 2024, and `make requirements` regenerates both from `pyproject.toml`. The project does not list JupyterLab, so `uv pip install --python .venv/bin/python jupyterlab` adds it to browse the notebooks. `make help` lists every target.
+`uv.lock` pins every package as resolved on January 31, 2025, the `exclude-newer` date in `pyproject.toml`, and `uv lock` regenerates it. The project does not list JupyterLab, so `uv run --with jupyterlab jupyter lab` opens the notebooks without adding it. `make help` lists every target.
 
 ## Project structure
 
@@ -93,7 +98,8 @@ Streaming-Fraud-Detection/
 │   ├── Streaming_Fraud_Detection_Model_Comparison.ipynb
 │   ├── Streaming_Fraud_Detection_Threshold_Economics_and_Calibration.ipynb
 │   ├── Streaming_Fraud_Detection_Drift_Decay_and_Delay.ipynb
-│   └── Streaming_Fraud_Detection_Scoring_the_Example_Transactions.ipynb
+│   ├── Streaming_Fraud_Detection_Scoring_the_Example_Transactions.ipynb
+│   └── Streaming_Fraud_Detection_What_the_2025_Tools_Change.ipynb
 ├── .gitattributes
 ├── .gitignore
 ├── .pre-commit-config.yaml
@@ -101,18 +107,17 @@ Streaming-Fraud-Detection/
 ├── Makefile
 ├── README.md
 ├── pyproject.toml
-├── requirements-dev.txt
-└── requirements.txt
+└── uv.lock
 ```
 
 ## Tech stack
 
 | Part | Choice |
 |---|---|
-| Language | Python 3.12 |
-| Environment | uv, with packages pinned in `requirements.txt` and `requirements-dev.txt` |
-| Data | pandas, NumPy |
-| Models and metrics | scikit-learn (logistic regression, histogram gradient boosting, isotonic regression), threadpoolctl |
+| Language | Python 3.13 |
+| Environment | uv, with packages pinned in `uv.lock` |
+| Data | pandas, NumPy, Polars |
+| Models and metrics | scikit-learn (logistic regression, histogram gradient boosting, isotonic and sigmoid calibration of a frozen model, a tuned decision threshold), threadpoolctl |
 | Plots | seaborn on matplotlib |
 | Notebook execution | Jupyter through nbclient and ipykernel |
 | Lint and format | ruff, pre-commit |
@@ -125,7 +130,9 @@ Spend the first reviews carefully, since the top of the queue carries most of th
 
 Hold the payment before freezing the receiving wallet. A freeze disturbed three to four and a half times as many honest accounts at the same precision.
 
-Set the alert line from recent days and move it with the volume. A line fixed on two days let through between 19 and 81 alerts a day, and the first come queue lost 8 of 53 frauds against the end of day ranking.
+Use the alert line to hold payments, and rank the held payments before any review, at the end of the day or in batches. A line fixed on two days let through between 19 and 81 alerts a day, and its first come queue lost 8 of 53 frauds against the end of day ranking. A tuned line and a line reset each morning from the previous day's scores did no better, with 46 and 47 frauds.
+
+Plan the rota on the observed fraud counts of recent days. Even the best recalibration tested, a sigmoid map fitted on two days, expected 1.43 times the frauds that arrived.
 
 Watch the queue's precision and the daily fraud count once labels arrive, before acting on a drift alarm. The score's PSI passed 0.25 on every test day while its ranking held.
 
